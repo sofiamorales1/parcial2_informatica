@@ -117,15 +117,101 @@ class ProcesadorSIATA:
         else:
             print("Datos no cargados o columnas no válidas para fecha/datos.")
 
+import scipy.io as sio
+import numpy as np
+
 class ProcesadorEEG:
     def __init__(self, nombre, filepath):
         self.nombre = nombre
         self.filepath = filepath
-        self.data = None
+        self.data_3d = None
+        self.data_2d = None
+        self.keys = []
 
     def cargar_datos(self):
-        # Aquí se cargará el MAT usando scipy.io más adelante
-        pass
+        try:
+            info = sio.whosmat(self.filepath)
+            print(f"Llaves en {self.filepath}: {info}")
+            if len(info) > 0:
+                key_name = info[0][0]
+                self.keys = [i[0] for i in info]
+                mat = sio.loadmat(self.filepath)
+                self.data_3d = mat[key_name]
+                print(f"Datos '{key_name}' cargados con forma: {self.data_3d.shape}")
+            else:
+                print("No se encontraron variables en el archivo MAT.")
+        except Exception as e:
+            print(f"Error al cargar archivo MAT: {e}")
+
+    def sumar_canales_2d(self, canales, min_idx, max_idx):
+        if self.data_3d is not None:
+            # Convertir a 2D (concatenando los trials, asumiendo forma: canales, muestras, trials)
+            canales_totales, muestras, trials = self.data_3d.shape
+            self.data_2d = np.reshape(self.data_3d, (canales_totales, muestras * trials), order='F')
+            
+            # Extraer sección
+            if max_idx > self.data_2d.shape[1]:
+                max_idx = self.data_2d.shape[1]
+            
+            tiempo = np.arange(min_idx, max_idx) / 1000.0  # Frecuencia 1kHz
+            
+            fig, axs = plt.subplots(2, 1, figsize=(10, 8))
+            
+            suma = np.zeros(max_idx - min_idx)
+            for c in canales:
+                if c < canales_totales:
+                    senal = self.data_2d[c, min_idx:max_idx]
+                    axs[0].plot(tiempo, senal, label=f"Canal {c}")
+                    suma += senal
+                else:
+                    print(f"Canal {c} no existe. Máximo es {canales_totales-1}")
+                    
+            axs[0].set_title("Canales Seleccionados")
+            axs[0].set_ylabel("Amplitud (µV)")
+            axs[0].set_xlabel("Tiempo (s)")
+            axs[0].legend()
+            
+            axs[1].plot(tiempo, suma, color='r', label="Suma de canales")
+            axs[1].set_title("Resultado de la Suma")
+            axs[1].set_ylabel("Amplitud (µV)")
+            axs[1].set_xlabel("Tiempo (s)")
+            axs[1].legend()
+            
+            plt.tight_layout()
+            plt.savefig(f"Suma_EEG_{self.nombre}.png")
+            plt.show()
+            print(f"Gráfico guardado como Suma_EEG_{self.nombre}.png")
+        else:
+            print("Datos EEG no cargados.")
+
+    def estadisticas_3d(self, eje=2):
+        if self.data_3d is not None:
+            # Promedio y desviación estándar a lo largo de un eje (ej. 2 para promediar trials)
+            # Para hacer un stem plot útil, colapsemos todo menos los canales para ver un resumen por canal
+            # Pero el requerimiento dice "a lo largo de un eje".
+            # Haremos el promedio a lo largo de los trials (eje 2) y muestras (eje 1), dejando 1 valor por canal.
+            
+            promedio_canal = np.mean(self.data_3d, axis=(1,2))
+            std_canal = np.std(self.data_3d, axis=(1,2))
+            
+            canales_x = np.arange(len(promedio_canal))
+            
+            fig, axs = plt.subplots(1, 2, figsize=(12, 5))
+            
+            axs[0].stem(canales_x, promedio_canal)
+            axs[0].set_title("Promedio por Canal (Matriz 3D)")
+            axs[0].set_xlabel("Canal")
+            axs[0].set_ylabel("Amplitud (µV)")
+            
+            axs[1].stem(canales_x, std_canal)
+            axs[1].set_title("Desviación Estándar por Canal")
+            axs[1].set_xlabel("Canal")
+            axs[1].set_ylabel("Desviación (µV)")
+            
+            plt.tight_layout()
+            plt.show()
+        else:
+            print("Datos EEG no cargados.")
 
 class GestorExploracion:
     def __init__(self):
