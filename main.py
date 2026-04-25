@@ -19,6 +19,11 @@ def menu_siata(gestor):
         print("Objeto SIATA no válido o no encontrado.")
         return
 
+    def pedir_columna(mensaje):
+        if obj.data is not None:
+            print(f"\nColumnas disponibles: {list(obj.data.columns)}")
+        return input(mensaje)
+
     while True:
         print("\n--- ANÁLISIS SIATA ---")
         print(f"Objeto actual: {obj.nombre}")
@@ -33,7 +38,7 @@ def menu_siata(gestor):
             print("\n--- INFORMACIÓN BÁSICA ---")
             obj.mostrar_info()
         elif opcion == '2':
-            col = input("Ingrese el nombre de la columna a graficar (ej. pm25): ")
+            col = pedir_columna("Ingrese el nombre de la columna a graficar (ej. pm25): ")
             print("\n--- GRAFICANDO SUBPLOTS ---")
             obj.graficar_subplots(col)
         elif opcion == '3':
@@ -43,19 +48,19 @@ def menu_siata(gestor):
             sub_op = input("Seleccione sub-opción: ")
             
             if sub_op == 'a':
-                col = input("Columna: ")
+                col = pedir_columna("Columna para apply: ")
                 obj.operacion_apply(col, 'cuadrado')
             elif sub_op == 'b':
-                col = input("Columna: ")
+                col = pedir_columna("Columna para map: ")
                 obj.operacion_map(col)
             elif sub_op == 'c':
-                col1 = input("Primera columna: ")
-                col2 = input("Segunda columna: ")
+                col1 = pedir_columna("Primera columna: ")
+                col2 = pedir_columna("Segunda columna: ")
                 op = input("Operación (suma/resta): ")
                 obj.operar_columnas(col1, col2, op)
         elif opcion == '4':
-            col_f = input("Columna de fecha (ej. fecha_hora): ")
-            col_d = input("Columna de datos a remuestrear (ej. pm25): ")
+            col_f = pedir_columna("Columna de fecha (ej. fecha_hora): ")
+            col_d = pedir_columna("Columna de datos a remuestrear (ej. pm25): ")
             print("\n--- REMUESTREANDO Y GRAFICANDO ---")
             obj.remuestrear_y_graficar(col_f, col_d)
         elif opcion == '5':
